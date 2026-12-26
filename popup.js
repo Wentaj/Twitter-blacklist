@@ -6,6 +6,21 @@ async function getWords() {
   return blocked || [];
 }
 
+async function addWords(text) {
+  const newWords = text
+    .split(/\r?\n/)
+    .map(w => w.trim().toLowerCase())
+    .filter(Boolean);
+  if (!newWords.length) return;
+
+  const words = await getWords();
+  for (const w of newWords) {
+    if (!words.includes(w)) words.push(w);
+  }
+  await chrome.storage.local.set({ blocked: words });
+  render();
+}
+
 async function render() {
   list.innerHTML = "";
   for (const word of await getWords()) {
@@ -25,16 +40,16 @@ async function render() {
   }
 }
 
+document.getElementById("file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  await addWords(await file.text());
+  e.target.value = "";
+});
+
 document.getElementById("add").onclick = async () => {
-  const word = input.value.trim().toLowerCase();
-  if (!word) return;
-  const words = await getWords();
-  if (!words.includes(word)) {
-    words.push(word);
-    await chrome.storage.local.set({ blocked: words });
-  }
+  await addWords(input.value);
   input.value = "";
-  render();
 };
 
 render();
