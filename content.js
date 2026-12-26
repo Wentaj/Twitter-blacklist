@@ -1,12 +1,23 @@
-  const blacklist = ["text 1", "example1", "example 2 which is a sentence"];
+(async () => {
+  const { blocked } = await chrome.storage.local.get("blocked");
+  let blacklist = blocked || [];
 
   function scanForBlacklisted() {
     document.querySelectorAll("li").forEach(post => {
       const text = post.textContent.toLowerCase();
       if (blacklist.some(item => text.includes(item.toLowerCase()))) {
-        post.remove();
+        post.style.display = "none";
       }
     });
   }
-  scanForBlacklisted(); 
+
+  chrome.storage.onChanged.addListener(changes => {
+    if (changes.blocked) {
+      blacklist = changes.blocked.newValue || [];
+      scanForBlacklisted();
+    }
+  });
+
+  scanForBlacklisted();
   window.addEventListener("scroll", scanForBlacklisted);
+})();
